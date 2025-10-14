@@ -160,7 +160,7 @@ import { Button } from "./ui/button";
             loop
             muted
             playsInline
-            className="w-full h-full object-contain opacity-100"
+            className="w-full h-full object-cover opacity-100"
           ></video>
         </motion.div>
         

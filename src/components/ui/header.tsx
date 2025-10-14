@@ -48,10 +48,10 @@ export function Header() {
   }, []);
 
   const navLinks = [
-    { name: "Solutions", href: "/solution" },
-    { name: "Platform", href: "/platform" },
-    { name: "Pricing", href: "/pricing" },
-    { name: "Integration", href: "/Integrations" }, // Corrected link from /pricing to /integration
+    { name: "Use Cases", href: "/solution" },
+    { name: "Product", href: "/platform" },
+    { name: "Subscriptions", href: "/pricing" },
+    { name: "Connectors", href: "/Integrations" }, // Corrected link from /pricing to /integration
   ];
 
   return (
