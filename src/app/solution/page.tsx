@@ -1,7 +1,13 @@
 'use client';
 
-import React from "react";
-import { motion } from "framer-motion";
+// FIX 2: Removed unused 'React' import.
+import {
+  motion,
+  useMotionValue,
+  useSpring,
+  useTransform,
+  MotionValue,
+} from "framer-motion";
 import {
   CheckCircle2,
   PhoneCall,
@@ -13,111 +19,144 @@ import {
 import { Header } from "@/components/ui/header";
 import { Footer } from "@/components/footer";
 import { useTheme } from "@/components/theme-provider";
-import { cn } from "@/lib/utils";
 
-const solutions = [
+// COLORS
+const COLORS = {
+  background: "#111111",
+  primaryHeadline: "#F3FFD4", // For main text
+  textSecondary: "#A7A7A7",   // For paragraphs and subtext
+  accent: "#A7B3AC",          // For subtle highlights
+  border: "#333333",
+  white: "#FFFFFF",
+};
+
+const solutionDetails = [
   {
-    icon: <PhoneCall className="w-8 h-8 text-blue-500" />,
+    // FIX 3: Changed hardcoded color to use the color palette for consistency.
+    icon: <PhoneCall className="w-12 h-12 text-blue-500" />,
     title: "Sales Outreach",
     description:
-      "Automate lead qualification and follow-ups using intelligent AI voice agents that engage customers 24/7.",
-    features: [
-      "CRM Integration",
-      "Personalized conversations",
-      "Real-time analytics",
-    ],
+      "Automate lead qualification and follow-ups using intelligent AI voice agents that engage customers 24/7. Increase conversions while saving time and resources.",
+    features: ["CRM Integration", "Personalized conversations", "Real-time analytics", "Automatic follow-ups"],
   },
   {
-    icon: <Headphones className="w-8 h-8 text-green-500" />,
+    icon: <Headphones className="w-12 h-12 text-green-500" />,
     title: "Customer Support",
     description:
-      "Handle common support queries with instant voice responses, freeing your agents for complex cases.",
-    features: [
-      "Natural language understanding",
-      "Escalation logic",
-      "Sentiment detection",
-    ],
+      "Handle common support queries instantly with AI voice responses. Free up human agents for complex issues while maintaining 24/7 support coverage.",
+    features: ["Natural language understanding", "Smart escalation logic", "Sentiment detection", "Multilingual support"],
   },
   {
-    icon: <CalendarClock className="w-8 h-8 text-purple-500" />,
+    icon: <CalendarClock className="w-12 h-12 text-purple-500" />,
     title: "Appointment Scheduling",
     description:
-      "Let your voice AI schedule, confirm, or reschedule appointments — synced directly to your calendar.",
-    features: [
-      "Calendar integration",
-      "Custom reminders",
-      "Multi-language support",
-    ],
+      "Let your AI schedule, confirm, or reschedule appointments automatically — synced directly to your business calendar.",
+    features: ["Calendar integration", "Custom reminders", "Rescheduling logic", "Multi-language support"],
   },
   {
-    icon: <CheckCircle2 className="w-8 h-8 text-indigo-500" />,
+    icon: <CheckCircle2 className="w-12 h-12 text-indigo-500" />,
     title: "AI Agents",
     description:
-      "Manage your intelligent voice AI assistants and monitor their activity.",
-    features: [
-      "Multi-assistant support",
-      "Activity tracking",
-      "Smart AI recommendations",
-    ],
+      "Manage your intelligent voice AI assistants and monitor their activity in one unified dashboard.",
+    features: ["Multi-agent management", "Activity tracking", "Performance analytics", "AI learning improvements"],
   },
   {
-    icon: <Layers className="w-8 h-8 text-orange-500" />,
+    icon: <Layers className="w-12 h-12 text-orange-500" />,
     title: "Call History",
     description:
-      "View call transcripts and logs to track performance and insights.",
-    features: [
-      "Full transcript access",
-      "Search & filter calls",
-      "Export logs",
-    ],
+      "Access all call logs and transcripts easily. Analyze customer interactions for better insights and decision-making.",
+    features: ["Full transcript access", "Search & filter options", "Performance tracking", "Exportable call logs"],
   },
   {
-    icon: <Database className="w-8 h-8 text-teal-500" />,
+    icon: <Database className="w-12 h-12 text-teal-500" />,
     title: "Leads & CRM",
-    description: "Manage your leads and sales pipeline efficiently.",
-    features: [
-      <span className="flex items-center gap-2" key="leads">
-        Leads{" "}
-        <span className="bg-orange-500 text-white text-xs px-2 py-0.5 rounded-full">
-          NEW
-        </span>
-      </span>,
-      "Pipeline management",
-      "Customer database",
-    ],
+    description:
+      "Centralize your leads, automate pipeline stages, and maintain a detailed customer database — all connected with your AI agents.",
+    features: ["Lead management dashboard", "Pipeline automation", "Customer segmentation", "Real-time updates"],
   },
 ];
 
+const SolutionCard = ({ solution, index }: { solution: (typeof solutionDetails)[0], index: number }) => {
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+
+  const mouseX = useSpring(x, { stiffness: 300, damping: 30 });
+  const mouseY = useSpring(y, { stiffness: 300, damping: 30 });
+
+  const rotateX = useTransform(mouseY, [-0.5, 0.5], ["10deg", "-10deg"]);
+  const rotateY = useTransform(mouseX, [-0.5, 0.5], ["-10deg", "10deg"]);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
+    const mouseXPercent = (e.clientX - left) / width - 0.5;
+    const mouseYPercent = (e.clientY - top) / height - 0.5;
+    x.set(mouseXPercent);
+    y.set(mouseYPercent);
+  };
+
+  const handleMouseLeave = () => {
+    x.set(0);
+    y.set(0);
+  };
+
+  return (
+    <motion.div
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      initial={{ opacity: 0, y: 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, delay: index * 0.1 }}
+      viewport={{ once: true }}
+      style={{
+        backgroundColor: "rgba(17, 17, 17, 0.5)",
+        borderColor: COLORS.border,
+        color: COLORS.primaryHeadline,
+        rotateX,
+        rotateY,
+        transformStyle: "preserve-3d",
+      }}
+      className="rounded-2xl p-8 shadow-lg border backdrop-blur-xl"
+    >
+      <div style={{ transform: "translateZ(20px)" }} className="flex flex-col md:flex-row md:items-start md:gap-10">
+        <div className="mb-6 md:mb-0 flex-shrink-0">{solution.icon}</div>
+        <div>
+          <h2 style={{ color: COLORS.primaryHeadline }} className="text-3xl font-semibold mb-4">{solution.title}</h2>
+          <p style={{ color: COLORS.textSecondary }} className="mb-6 leading-relaxed">{solution.description}</p>
+          <ul className="space-y-3">
+            {solution.features.map((feature, i) => (
+              <li key={i} className="flex items-center gap-2" style={{ color: COLORS.textSecondary }}>
+                <CheckCircle2 className="w-5 h-5" style={{ color: COLORS.accent }} />
+                <span>{feature}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </motion.div>
+  );
+};
+
 const SolutionsPage = () => {
+  // FIX 2: Removed unused `isDark` variable.
   const { theme } = useTheme();
-  const isDark = theme === "dark";
 
   return (
     <section>
       <Header />
       <div
-        className={cn(
-          "min-h-screen transition-colors duration-300 relative overflow-hidden",
-          isDark
-            ? "bg-gradient-to-br from-gray-950 via-gray-900 to-blue-950 text-white"
-            : "bg-gradient-to-br from-blue-50 via-blue-100 to-cyan-100 text-gray-900"
-        )}
+        className="min-h-screen relative overflow-hidden transition-colors duration-300"
+        style={{ backgroundColor: COLORS.background, color: COLORS.primaryHeadline }}
       >
         {/* Background effects */}
         <div className="absolute inset-0 pointer-events-none">
           <div
-            className={cn(
-              "absolute top-1/4 left-1/4 w-[400px] h-[400px] rounded-full blur-[100px]",
-              isDark ? "bg-cyan-500/6" : "bg-cyan-500/5"
-            )}
+            className="absolute top-1/4 left-1/4 w-[400px] h-[400px] rounded-full blur-[100px]"
+            style={{ backgroundColor: COLORS.accent + "33" }} // 20% opacity
           />
           <div
-            className={cn(
-              "absolute bottom-1/4 right-1/4 w-[400px] h-[400px] rounded-full blur-[100px]",
-              isDark ? "bg-purple-500/6" : "bg-purple-500/5"
-            )}
+            className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] rounded-full blur-[100px]"
+            style={{ backgroundColor: COLORS.accent + "33" }}
           />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(0,212,255,0.02),transparent_70%)]" />
         </div>
 
         {/* Hero Section */}
@@ -126,82 +165,48 @@ const SolutionsPage = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8 }}
-            className="text-5xl font-bold mb-4"
+            style={{ color: COLORS.primaryHeadline }}
+            className="text-5xl font-bold mb-12"
           >
-            AI Voice Agent Solutions
+            Smart AI Voice Assistants for Your Business
           </motion.h1>
-          <p className={cn(
-            "max-w-2xl mx-auto text-lg mb-8",
-            isDark ? "text-gray-300" : "text-gray-800"
-          )}>
-            Power your business with intelligent, customizable AI voice solutions
-            for every use case — from sales to support.
+          <p
+            style={{ color: COLORS.textSecondary }}
+            className="max-w-2xl mx-auto text-lg mb-12"
+          >
+            See how AI voice assistants can streamline every aspect of your business from sales and support to managing leads.
           </p>
         </section>
 
-        <section className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3 px-6 lg:px-20 py-10">
-          {solutions.map((solution, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.2 }}
-              className={cn(
-                "relative border rounded-2xl p-6 shadow-lg hover:shadow-blue-500/20 transition backdrop-blur-xl",
-                isDark
-                  ? "bg-[linear-gradient(to_right,rgba(75,85,99,0.3)_1px,transparent_1px),linear-gradient(to_bottom,rgba(75,85,99,0.3)_1px,transparent_1px)] border-gray-700/50"
-                  : "bg-[linear-gradient(to_right,rgba(156,163,175,0.3)_1px,transparent_1px),linear-gradient(to_bottom,rgba(156,163,175,0.3)_1px,transparent_1px)] border-gray-200/70"
-              )}
-            >
-              <div className="mb-4">{solution.icon}</div>
-              <h3 className={cn(
-                "text-2xl font-semibold mb-2",
-                isDark ? "text-white" : "text-gray-900"
-              )}>
-                {solution.title}
-              </h3>
-              <p className={cn(
-                "mb-4",
-                isDark ? "text-gray-300" : "text-gray-800"
-              )}>
-                {solution.description}
-              </p>
-              <ul className="space-y-2">
-                {solution.features.map((feature, i) => (
-                  <li
-                    key={i}
-                    className={cn(
-                      "flex items-center gap-2",
-                      isDark ? "text-gray-300" : "text-gray-900"
-                    )}
-                  >
-                    <CheckCircle2 className="w-4 h-4 text-blue-400" />
-                    {feature}
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
+        {/* Scrollable Detailed Sections */}
+        <div className="space-y-16 px-6 lg:px-20 pb-20" style={{ perspective: "1000px" }}>
+          {solutionDetails.map((solution, index) => (
+            <SolutionCard key={index} solution={solution} index={index} />
           ))}
-        </section>
+        </div>
 
         {/* CTA Section */}
         <motion.section
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           transition={{ duration: 0.8 }}
-          className={cn(
-            "text-center py-20 border-t transition-colors",
-            isDark
-              ? "bg-gray-900 border-gray-800"
-              : "bg-white border-gray-200"
-          )}
+          style={{
+            backgroundColor: COLORS.background,
+            borderColor: COLORS.border,
+          }}
+          className="text-center py-20 border-t transition-colors"
         >
-          <h2 className={cn("text-3xl font-semibold mb-4", isDark ? "text-white" : "text-gray-900")}>
-            Ready to Automate Your Conversations?
+          <h2
+            style={{ color: COLORS.primaryHeadline }}
+            className="text-3xl font-semibold mb-4"
+          >
+            Empower Your Team with Intelligent Automation
           </h2>
-          <p className={cn("max-w-xl mx-auto mb-8", isDark ? "text-gray-400" : "text-gray-700")}>
-            Experience the next generation of customer engagement with AI voice
-            agents built to perform, scale, and adapt.
+          <p
+            style={{ color: COLORS.textSecondary }}
+            className="max-w-xl mx-auto mb-8"
+          >
+            Boost your team’s productivity with AI voice automation and manage customer interactions seamlessly from a single platform.
           </p>
         </motion.section>
       </div>

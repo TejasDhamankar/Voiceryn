@@ -1,227 +1,135 @@
 "use client";
 
-import { motion, useScroll, useTransform } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import Image from "next/image";
+import { motion, useScroll, useTransform, useMotionValue, useSpring } from "framer-motion";
 import Link from "next/link";
-import { PhoneCall, ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
-import { useTheme } from "@/components/theme-provider"; // Import useTheme
+import { Button } from "./ui/button";
+import { ArrowRight, CheckCircle } from "lucide-react";
+
+
+// The unified color palette for a premium, cohesive look
+const COLORS = {
+  background: "#111111",
+  primaryHeadline: "#F3FFD4",
+  textSecondary: "#A7A7A7",
+  accent: "#A7B3AC",
+  border: "#333333",
+};
 
 export function CTASection() {
-  const { theme } = useTheme(); // Access the theme
-  const isDark = theme === "dark"; // Determine if the theme is dark
-  const { scrollYProgress } = useScroll();
-  const opacity = useTransform(scrollYProgress, [0.7, 0.9], [0, 1]);
-  const y = useTransform(scrollYProgress, [0.7, 0.9], [60, 0]);
+  // --- START: 3D Hover Effect Logic ---
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+
+  const mouseX = useSpring(x, { stiffness: 300, damping: 30 });
+  const mouseY = useSpring(y, { stiffness: 300, damping: 30 });
+
+  const rotateX = useTransform(mouseY, [-0.5, 0.5], ["12.5deg", "-12.5deg"]);
+  const rotateY = useTransform(mouseX, [-0.5, 0.5], ["-12.5deg", "12.5deg"]);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
+    const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
+    const mouseXPercent = (e.clientX - left) / width - 0.5;
+    const mouseYPercent = (e.clientY - top) / height - 0.5;
+    x.set(mouseXPercent);
+    y.set(mouseYPercent);
+  };
+
+  const handleMouseLeave = () => {
+    x.set(0);
+    y.set(0);
+  };
+  // --- END: 3D Hover Effect Logic ---
+
+  // Content has been rewritten for a stronger impact
+  const features = [
+    "14-day free trial, no credit card required",
+    "Instant access to all platform features",
+    "Cancel anytime with no long-term contracts",
+  ];
 
   return (
     <section
-      className={`py-28 relative overflow-hidden transition-colors duration-300 ${
-        isDark ? "bg-black" : "bg-gradient-to-bl from-blue-50 via-blue-100 to-cyan-100"
-      }`}
+      className="relative overflow-hidden py-24 sm:py-32 bg-black"
     >
-      {/* Animated mesh gradient background */}
-      <div className="absolute inset-0 z-0">
-        <div
-          className={`absolute top-0 right-0 w-3/4 h-full ${
-            isDark
-              ? "bg-gradient-to-bl from-blue-500/10 via-purple-500/10 to-transparent"
-              : "bg-gradient-to-bl from-blue-300/10 via-purple-300/10 to-transparent"
-          } rounded-[100px] blur-[120px]`}
-        />
-        <div
-          className={`absolute bottom-0 left-0 w-3/4 h-2/3 ${
-            isDark
-              ? "bg-gradient-to-tr from-violet-600/10 via-indigo-500/10 to-transparent"
-              : "bg-gradient-to-tr from-violet-300/10 via-indigo-300/10 to-transparent"
-          } rounded-[100px] blur-[120px]`}
-        />
-      </div>
-      <motion.div
-        className="container mx-auto relative z-10"
-        style={{ opacity, y }}
-      >
-        <div
-          className={`bg-gradient-to-b ${
-            isDark
-              ? "from-blue-900/30 to-violet-900/30 "
-              : "from-blue-300/30 to-violet-300/30"
-          } rounded-[32px] overflow-hidden backdrop-blur-sm shadow-2xl shadow-purple-500/10`}
+      {/* Subtle "Aurora" background glow */}
+      <div 
+        className="absolute -bottom-1/2 left-1/2 -translate-x-1/2 w-[150%] h-[900px] rounded-full"
+        style={{
+            background: `radial-gradient(circle at center, ${COLORS.accent}1A, transparent 40%)`,
+            filter: 'blur(120px)'
+        }}
+      />
+
+      <div className="container mx-auto relative z-10" style={{ perspective: "1000px" }}>
+        <motion.div
+          onMouseMove={handleMouseMove}
+          onMouseLeave={handleMouseLeave}
+          className="max-w-4xl mx-auto text-center p-8 sm:p-12 rounded-3xl group"
+          style={{
+            backgroundColor: "rgba(255, 255, 255, 0.03)",
+            border: `1px solid ${COLORS.border}`,
+            backdropFilter: 'blur(12px)',
+            rotateX,
+            rotateY,
+            transformStyle: "preserve-3d",
+          }}
+          initial={{ opacity: 0, y: 50 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.8, ease: "easeOut" }}
         >
-          <div className="grid md:grid-cols-2 gap-0">
-            <div className="p-8 md:p-16 flex flex-col justify-center">
+          <div style={{ transform: "translateZ(50px)", transformStyle: "preserve-3d" }}>
+          <h2
+            className="text-4xl sm:text-5xl font-bold tracking-tighter"
+            style={{ color: COLORS.primaryHeadline }}
+          >
+            Ready to Revolutionize Your Business?
+          </h2>
+          
+          <p
+            className="mt-6 text-lg sm:text-xl leading-relaxed max-w-2xl mx-auto"
+            style={{ color: COLORS.textSecondary }}
+          >
+            Join hundreds of forward-thinking companies transforming their operations with our AI workforce. Get started today and experience the future of business communication.
+          </p>
+
+          <div className="my-10 flex flex-col sm:flex-row justify-center items-center gap-x-8 gap-y-4">
+            {features.map((feature, index) => (
               <motion.div
+                key={index}
+                className="flex items-center gap-3"
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
-                viewport={{ once: true }}
+                viewport={{ once: true, amount: 0.5 }}
+                transition={{ duration: 0.6, delay: 0.2 + index * 0.1 }}
               >
-                <div
-                  className={`inline-flex items-center gap-2 px-3 py-1 rounded-full ${
-                    isDark
-                      ? "text-blue-300 bg-blue-500/10 "
-                      : "text-blue-600 bg-blue-300/10 "
-                  } mb-4`}
-                >
-                  <PhoneCall className="h-4 w-4" />
-                  <span className="text-sm font-medium">Setup in minutes</span>
-                </div>
-                <h2
-                  className={`text-4xl md:text-5xl font-bold mb-6 leading-tight ${
-                    isDark ? "text-white" : "text-gray-900"
-                  }`}
-                >
-                  Experience the Future of{" "}
-                  <span
-                    className={`bg-clip-text text-transparent bg-gradient-to-r ${
-                      isDark ? "from-blue-400 to-violet-400" : "from-blue-600 to-violet-600"
-                    }`}
-                  >
-                    Voice AI
-                  </span>
-                </h2>
-                <p
-                  className={`text-xl mb-8 leading-relaxed ${
-                    isDark ? "text-gray-300" : "text-gray-600"
-                  }`}
-                >
-                  Join hundreds of forward-thinking companies using our AI voice agents
-                  to scale their operations and deliver exceptional experiences.
-                </p>
-                <div className="space-y-5 mb-10">
-                  <motion.div
-                    className="flex items-center gap-3"
-                    initial={{ opacity: 0, x: -10 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.1 }}
-                    viewport={{ once: true }}
-                  >
-                    <div className="bg-gradient-to-r from-blue-500 to-violet-500 p-0.5 rounded-full">
-                      <div className="bg-black rounded-full p-1">
-                        <CheckCircle2 className="h-4 w-4 text-blue-400" />
-                      </div>
-                    </div>
-                    <span>14-day free trial, no credit card required</span>
-                  </motion.div>
-                  <motion.div
-                    className="flex items-center gap-3"
-                    initial={{ opacity: 0, x: -10 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.2 }}
-                    viewport={{ once: true }}
-                  >
-                    <div className="bg-gradient-to-r from-blue-500 to-violet-500 p-0.5 rounded-full">
-                      <div className="bg-black rounded-full p-1">
-                        <CheckCircle2 className="h-4 w-4 text-violet-400" />
-                      </div>
-                    </div>
-                    <span>Set up in minutes, not days or weeks</span>
-                  </motion.div>
-                  <motion.div
-                    className="flex items-center gap-3"
-                    initial={{ opacity: 0, x: -10 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.3 }}
-                    viewport={{ once: true }}
-                  >
-                    <div className="bg-gradient-to-r from-blue-500 to-violet-500 p-0.5 rounded-full">
-                      <div className="bg-black rounded-full p-1">
-                        <CheckCircle2 className="h-4 w-4 text-purple-400" />
-                      </div>
-                    </div>
-                    <span>Cancel anytime with no long-term contracts</span>
-                  </motion.div>
-                </div>
-                <div className="flex flex-wrap gap-4">
-                  <Link href="/signup">
-                    <Button size="lg" className="bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 py-6 px-8 rounded-xl text-base font-medium shadow-lg shadow-blue-500/20 transition-all hover:shadow-blue-500/30 group">
-                      <span>Start Free Trial</span>
-                      <Sparkles className="ml-2 h-4 w-4 transition-transform group-hover:rotate-12" />
-                    </Button>
-                  </Link>
-                  {/* <Link href="/demo">
-                    <Button variant="outline" size="lg" className="border-gray-500 text-gray-300 hover:bg-white/5 py-6 px-8 rounded-xl backdrop-blur-sm text-base font-medium group">
-                      Request Demo
-                      <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
-                    </Button>
-                  </Link> */}
-                </div>
+                <CheckCircle className="h-5 w-5 flex-shrink-0" style={{ color: COLORS.accent }} />
+                <span style={{ color: COLORS.textSecondary }}>{feature}</span>
               </motion.div>
-            </div>
-            <motion.div
-              className="relative m-4 h-full rounded-2xl min-h-[500px]"
-              initial={{ opacity: 0, scale: 0.95 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              viewport={{ once: true }}
-            >
-              <Image
-                src="/demo/insights.png"
-                alt="AI Voice Agent in action"
-                fill
-                className="object-cover rounded-2xl"
-              />
-              <motion.div
-                className={`absolute top-8 right-8 ${
-                  isDark
-                    ? "bg-black/60 "
-                    : "bg-white/60 "
-                } backdrop-blur-xl p-5 rounded-2xl max-w-[240px]`}
-                initial={{ opacity: 0, y: -20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3 }}
-                viewport={{ once: true }}
-                whileHover={{ scale: 1.03 }}
-              >
-                <div className="flex items-center gap-3 mb-3">
-                  <div
-                    className={`h-10 w-10 rounded-xl ${
-                      isDark
-                        ? "bg-gradient-to-r from-green-400 to-green-500"
-                        : "bg-gradient-to-r from-green-300 to-green-400"
-                    } flex items-center justify-center shadow-lg`}
-                  >
-                    <CheckCircle2 className="h-5 w-5 text-white" />
-                  </div>
-                  <div
-                    className={`font-medium text-lg ${
-                      isDark ? "text-white" : "text-gray-900"
-                    }`}
-                  >
-                    Call Successful
-                  </div>
-                </div>
-                <p
-                  className={`text-sm ${
-                    isDark ? "text-gray-300" : "text-gray-600"
-                  }`}
-                >
-                  Meeting scheduled with prospect for tomorrow at 2 PM
-                </p>
-              </motion.div>
-              <motion.div
-                className="absolute bottom-8 left-8 bg-black/60 backdrop-blur-xl  p-5 rounded-2xl max-w-[240px] hidden md:block"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4 }}
-                viewport={{ once: true }}
-                whileHover={{ scale: 1.03 }}
-              >
-                <div className="mb-3">
-                  <span className="text-sm text-gray-400">Daily Calls</span>
-                  <div className="flex items-end gap-2">
-                    <span className="text-3xl font-bold">128</span>
-                    <span className="text-green-400 text-sm font-medium">+24%</span>
-                  </div>
-                </div>
-                <div className="h-2 bg-gray-800 rounded-full overflow-hidden">
-                  <div className="h-full w-3/4 bg-gradient-to-r from-blue-500 to-violet-500 rounded-full animate-pulse"></div>
-                </div>
-              </motion.div>
-            </motion.div>
+            ))}
           </div>
-        </div>
-      </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: true, amount: 0.5 }}
+            transition={{ duration: 0.6, delay: 0.5 }}
+          >
+            <Button asChild size="lg" className="rounded-full font-semibold group transition-all duration-300 text-[#111111] hover:scale-105 text-lg" 
+              style={{
+                backgroundColor: COLORS.primaryHeadline,
+                padding: "16px 36px",
+              }}
+            >
+              <Link href="/signup">
+                Start Your Free Trial
+                <ArrowRight className="ml-2 h-5 w-5 transition-transform group-hover:translate-x-1" />
+              </Link>
+            </Button>
+          </motion.div>
+          </div>
+        </motion.div>
+      </div>
     </section>
   );
 }

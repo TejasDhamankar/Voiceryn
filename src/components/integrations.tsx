@@ -1,279 +1,245 @@
 "use client";
 
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion } from "framer-motion";
 import Image from "next/image";
-import { Button } from "@/components/ui/button";
-import { Header } from "@/components/ui/header";
-import { useRef } from "react";
-import { Puzzle, Code, Zap, Layers } from "lucide-react";
-// Header and Footer are provided by the page/layout. This component should only render the integrations section.
-import { useTheme } from "@/components/theme-provider";
+import { 
+    Brain, 
+    Atom, 
+    Zap, 
+    ArrowRight, 
+    HardDrive, 
+    Github, 
+    Cloud, 
+    CodeXml, 
+    Layers, 
+    MessageSquare, 
+    BriefcaseBusiness,
+    CalendarDays,
+    Asterisk,
+    Send,
+    LayoutGrid
+} from "lucide-react";
 
-const integrations = [
-  { name: "Salesforce", logo: "/logos/salesforce.webp", category: "crm" },
-  { name: "HubSpot", logo: "/logos/hubspot.png", category: "crm" },
-  { name: "Zendesk", logo: "/logos/zendesk.png", category: "support" },
-  { name: "Intercom", logo: "/logos/intercom.png", category: "support" },
-  { name: "Shopify", logo: "/logos/shopify.png", category: "ecommerce" },
-  { name: "Zoom", logo: "/logos/zoom.png", category: "communication" },
-  { name: "Google Calendar", logo: "/logos/google.png", category: "productivity" },
-  { name: "Microsoft Teams", logo: "/logos/teams.png", category: "communication" },
-  { name: "Slack", logo: "/logos/slack.png", category: "communication" },
-  { name: "Zapier", logo: "/logos/zapier.png", category: "automation" },
-  { name: "Twilio", logo: "/logos/twilio.png", category: "communication" },
-  { name: "Pipedrive", logo: "/logos/pipedrive.png", category: "crm" },
+// The new color palette
+const COLORS = {
+    background: "#111111",
+    primaryHeadline: "#F3FFD4",
+    textSecondary: "#A7A7A7",
+    accent: "#A7B3AC",
+    border: "#333333",
+    white: "#FFFFFF",
+};
+
+// Data for the scrolling marquee (no changes)
+const integrationsMarquee = [
+    { name: "Salesforce", logo: "/logos/salesforce.webp" },
+    { name: "HubSpot", logo: "/logos/hubspot.png" },
+    { name: "Zendesk", logo: "/logos/zendesk.png" },
+    { name: "Intercom", logo: "/logos/intercom.png" },
+    { name: "Shopify", logo: "/logos/shopify.png" },
+    { name: "Zoom", logo: "/logos/zoom.png" },
+    { name: "Google Calendar", logo: "/logos/google.png" },
+    { name: "Microsoft Teams", logo: "/logos/teams.png" },
+    { name: "Slack", logo: "/logos/slack.png" },
+    { name: "Zapier", logo: "/logos/zapier.png" },
+    { name: "Twilio", logo: "/logos/twilio.png" },
+    { name: "Pipedrive", logo: "/logos/pipedrive.png" },
 ];
 
-export function Integrations() {
-  const ref = useRef<HTMLDivElement>(null);
-  const { theme } = useTheme();
+// Data for the grid section (no changes)
+const partnerIntegrationsGrid = [
+    { name: "Amazon", icon: <Cloud className="w-8 h-8" />, description: "Connect your workflow to scalable cloud power for better performance.", link: "#" },
+    { name: "Docker", icon: <HardDrive className="w-8 h-8" />, description: "Deploy and manage containerized apps with flexibility and speed.", link: "#" },
+    { name: "GitHub", icon: <Github className="w-8 h-8" />, description: "Protect all your digital activity and data from unwanted.", link: "#" },
+    { name: "Google", icon: <CodeXml className="w-8 h-8" />, description: "Integrate with Google tools to boost productivity and connectivity.", link: "#" },
+    { name: "Microsoft", icon: <Layers className="w-8 h-8" />, description: "Enhance collaboration with Microsoft's suite of business tools.", link: "#" },
+    { name: "Slack", icon: <MessageSquare className="w-8 h-8" />, description: "Streamline communication and team collaboration.", link: "#" },
+    { name: "Salesforce", icon: <BriefcaseBusiness className="w-8 h-8" />, description: "Manage customer relationships and sales pipelines efficiently.", link: "#" },
+    { name: "Stripe", icon: <Zap className="w-8 h-8" />, description: "Process payments seamlessly and securely.", link: "#" },
+];
 
-  const isDark = theme === "dark" || (theme === "system" && typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+// Data for the visual integrations section
+const visualIntegrations = [
+  { name: "Google Calendar", icon: <CalendarDays className="w-8 h-8 text-white" />, position: "bottom-16 left-8 sm:bottom-24 sm:left-20", animationDelay: 0.1 },
+  { name: "Workflow Automator", icon: <Asterisk className="w-8 h-8 text-white" />, position: "top-32 left-4 sm:top-40 sm:left-12", animationDelay: 0.2 },
+  { name: "Dispatcher", icon: <Send className="w-8 h-8 text-white" />, position: "top-8 left-1/2 -translate-x-1/2", animationDelay: 0.3 },
+  { name: "Slack", icon: <MessageSquare className="w-8 h-8 text-white" />, position: "top-32 right-4 sm:top-40 sm:right-12", animationDelay: 0.4 },
+  { name: "Jira", icon: <LayoutGrid className="w-8 h-8 text-white" />, position: "bottom-16 right-8 sm:bottom-24 sm:right-20", animationDelay: 0.5 },
+];
 
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start 80%", "end 40%"],
-  });
-
-  const xLeft = useTransform(scrollYProgress, [0, 1], [-80, 0]);
-  const xRight = useTransform(scrollYProgress, [0, 1], [80, 0]);
-  const opacity = useTransform(scrollYProgress, [0, 1], [0, 1]);
-
-  return (
-    <>
-
-
-    <section
-        id="integrations"
-        ref={ref}
-        className={`py-32 relative overflow-hidden transition-colors duration-500 ${
-         isDark
-      ?  "bg-gradient-to-br from-gray-950 via-gray-900 to-blue-950":
-      "bg-gradient-to-br from-blue-50 via-blue-100 to-cyan-100"
-        }`}
-      >
-        {/* Background glow effects */}
-        {isDark && (
-          <div className="absolute inset-0 z-0">
-            <div className="absolute top-1/3 left-1/4 w-[700px] h-[700px] bg-blue-500/20 rounded-full blur-[150px]" />
-            <div className="absolute bottom-1/3 right-1/4 w-[700px] h-[700px] bg-purple-500/20 rounded-full blur-[150px]" />
-            <div className="absolute top-2/3 right-1/3 w-96 h-96 bg-violet-500/20 rounded-full blur-[100px]" />
-          </div>
-        )}
-
-        <div className="container max-w-6xl mx-auto relative z-10">
-          <div className="grid md:grid-cols-2 gap-20 items-center">
-            {/* Left content */}
-            <motion.div style={{ opacity, x: xLeft }} className="space-y-8">
-              <div
-                className={` inline-flex items-center gap-2 px-4 py-2 rounded-full border shadow-[0_0_10px_rgba(59,130,246,0.4)] ${
-                  isDark
-                    ? "text-blue-300 bg-blue-500/20 border-blue-500/40"
-                    : "text-blue-600 bg-blue-100 border-blue-300"
-                }`}
-              >
-                <Puzzle className="h-4 w-4" />
-                <span className="text-sm font-medium">Seamless Integrations</span>
-              </div>
-
-              <h2
-                className={`text-5xl font-bold leading-tight ${
-                  isDark ? "text-white" : "text-gray-900"
-                }`}
-              >
-                Connect With Your <br />
-                <span
-                  className={`bg-clip-text text-transparent bg-gradient-to-r ${
-                    isDark
-                      ? "from-blue-400 to-violet-400"
-                      : "from-blue-600 to-purple-600"
-                  }`}
-                >
-                  Favorite Tools
-                </span>
-              </h2>
-
-              <p
-                className={`text-lg leading-relaxed ${
-                  isDark ? "text-gray-200" : "text-gray-700"
-                }`}
-              >
-                Our AI voice agents integrate with your existing workflow. Connect
-                with your CRM, helpdesk, calendar, and other tools for a seamless
-                experience.
-              </p>
-
-              <div className="grid grid-cols-2 gap-6">
-                <motion.div
-                  className={`rounded-2xl p-5 backdrop-blur-md border transition-all hover:shadow-[0_0_25px_rgba(59,130,246,0.25)] ${
-                    isDark
-                      ? "bg-gradient-to-br from-blue-800/40 to-blue-700/10 border-blue-400/30 hover:border-blue-400/60"
-                      : "bg-gradient-to-br from-blue-100 to-blue-50 border-blue-200 hover:border-blue-300"
-                  }`}
-                  whileHover={{ scale: 1.05 }}
-                >
-                  <div
-                    className={`inline-flex h-12 w-12 items-center justify-center rounded-xl mb-4 ${
-                      isDark ? "bg-blue-500/30" : "bg-blue-200"
-                    }`}
-                  >
-                    <Zap className={`h-6 w-6 ${isDark ? "text-blue-300" : "text-blue-700"}`} />
-                  </div>
-                  <h3 className="font-semibold text-lg mb-2">No-Code Setup</h3>
-                  <p className={isDark ? "text-gray-300" : "text-gray-600"}>
-                    Connect your tools without writing a single line of code.
-                  </p>
-                </motion.div>
-
-                <motion.div
-                  className={`rounded-2xl p-5 backdrop-blur-md border transition-all hover:shadow-[0_0_25px_rgba(139,92,246,0.25)] ${
-                    isDark
-                      ? "bg-gradient-to-br from-violet-800/40 to-violet-700/10 border-violet-400/30 hover:border-violet-400/60"
-                      : "bg-gradient-to-br from-purple-100 to-purple-50 border-purple-200 hover:border-purple-300"
-                  }`}
-                  whileHover={{ scale: 1.05 }}
-                >
-                  <div
-                    className={`inline-flex h-12 w-12 items-center justify-center rounded-xl mb-4 ${
-                      isDark ? "bg-violet-500/30" : "bg-violet-200"
-                    }`}
-                  >
-                    <Layers className={`h-6 w-6 ${isDark ? "text-violet-300" : "text-violet-700"}`} />
-                  </div>
-                  <h3 className="font-semibold text-lg mb-2">Bidirectional Sync</h3>
-                  <p className={isDark ? "text-gray-300" : "text-gray-600"}>
-                    Data flows seamlessly between all your platforms.
-                  </p>
-                </motion.div>
-              </div>
-            </motion.div>
-
-            {/* Logos grid */}
-            <motion.div style={{ opacity, x: xRight }} className="relative">
-              {isDark && (
-                <>
-                  <div className="absolute -left-10 top-1/4 w-20 h-20 bg-blue-500/20 rounded-full blur-[30px] animate-pulse"></div>
-                  <div className="absolute -right-5 bottom-1/4 w-16 h-16 bg-violet-500/20 rounded-full blur-[25px] animate-pulse"></div>
-                </>
-              )}
-
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-4 relative">
-                {integrations.map((integration, index) => (
-                  <motion.div
-                    key={integration.name}
-                    className={`flex items-center justify-center h-20 rounded-xl p-6 border backdrop-blur-md shadow-[0_0_15px_rgba(0,0,0,0.05)] transition-all ${
-                      isDark
-                        ? "bg-white/10 border-white/20 hover:border-blue-400/40 hover:bg-white/20"
-                        : "bg-white border-gray-200 hover:border-blue-400/30 hover:shadow-lg"
-                    }`}
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    whileInView={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.3, delay: index * 0.03 }}
-                    viewport={{ once: true }}
-                    whileHover={{
-                      scale: 1.05,
-                      boxShadow: isDark
-                        ? "0 0 25px rgba(125, 125, 255, 0.25)"
-                        : "0 0 25px rgba(59,130,246,0.2)",
-                    }}
-                  >
-                    <Image
-                      src={integration.logo}
-                      alt={integration.name}
-                      width={40}
-                      height={40}
-                      className="w-auto h-24 object-contain opacity-90 hover:opacity-100 transition-all"
-                    />
-                  </motion.div>
-                ))}
-              </div>
-            </motion.div>
-          </div>
-
-          {/* Custom Integration */}
-          <motion.div
-            className={`mt-24 rounded-3xl border max-w-5xl mx-auto backdrop-blur-xl shadow-[0_0_30px_rgba(100,100,255,0.1)] p-8 md:p-12 ${
-              isDark
-                ? "bg-gradient-to-br from-gray-900/80 to-black/80 border-gray-700/70"
-                : "bg-gradient-to-br from-white to-gray-50 border-gray-200"
-            }`}
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            viewport={{ once: true }}
-          >
-            <div className="grid md:grid-cols-2 gap-12 items-center">
-              <div className="space-y-6">
-                <div
-                  className={`inline-flex h-12 w-12 items-center justify-center rounded-xl mb-2 ${
-                    isDark ? "bg-blue-500/30" : "bg-blue-200"
-                  }`}
-                >
-                  <Code className={`h-6 w-6 ${isDark ? "text-blue-300" : "text-blue-700"}`} />
-                </div>
-                <h3 className={`text-2xl font-bold ${isDark ? "text-white" : "text-gray-900"}`}>
-                  Need a Custom Integration?
-                </h3>
-                <p className={isDark ? "text-gray-200" : "text-gray-700"}>
-                  Don't see your tool? We offer custom integrations for enterprise
-                  customers. Our API allows you to connect with any platform or
-                  build your own integration.
-                </p>
-                <Button
-                  className={`rounded-xl px-6 py-6 text-base shadow-[0_0_20px_rgba(59,130,246,0.3)] ${
-                    isDark
-                      ? "bg-gradient-to-r from-blue-500 to-violet-500 hover:from-blue-400 hover:to-violet-400"
-                      : "bg-gradient-to-r from-blue-600 to-purple-500 hover:from-blue-500 hover:to-purple-400 text-white"
-                  }`}
-                >
-                  Request Custom Integration
-                </Button>
-              </div>
-
-              <div
-                className={`rounded-2xl p-6 font-mono text-sm border overflow-hidden shadow-inner backdrop-blur-md ${
-                  isDark
-                    ? "bg-black/70 border-gray-700/80 text-gray-300"
-                    : "bg-gray-100 border-gray-300 text-gray-800"
-                }`}
-              >
-                <div className="flex gap-2 mb-3">
-                  <div className="h-3 w-3 rounded-full bg-red-500"></div>
-                  <div className="h-3 w-3 rounded-full bg-yellow-500"></div>
-                  <div className="h-3 w-3 rounded-full bg-green-500"></div>
-                </div>
-                <pre className="overflow-x-auto">
-                  <code>
-                    <span className="text-blue-400">POST</span> /api/agents/call{"\n"}
-                    {"\n"}
-                    <span className="text-gray-500">// Request body</span>{"\n"}
-                    {"{"}
-                    {"\n  "}
-                    <span className="text-blue-300">"agent_id"</span>:{" "}
-                    <span className="text-green-300">"sales_qualifier"</span>,{"\n  "}
-                    <span className="text-blue-300">"phone_number"</span>:{" "}
-                    <span className="text-green-300">"+1234567890"</span>,{"\n  "}
-                    <span className="text-blue-300">"custom_data"</span>: {"{"}
-                    {"\n    "}
-                    <span className="text-blue-300">"name"</span>:{" "}
-                    <span className="text-green-300">"John Doe"</span>,{"\n    "}
-                    <span className="text-blue-300">"company"</span>:{" "}
-                    <span className="text-green-300">"Acme Inc"</span>{"\n  "}
-                    {"}\n"}
-                    {"}"}
-                  </code>
-                </pre>
-                <div
-                  className={`h-4 w-2 mt-1 inline-block animate-pulse ${
-                    isDark ? "bg-blue-400" : "bg-blue-600"
-                  }`}
-                ></div>
-              </div>
-            </div>
-          </motion.div>
+// Reusable component for the scrolling marquee (no changes)
+const Marquee = ({ children, direction = "left" }) => {
+    const marqueeVariants = {
+        animate: {
+            x: direction === "left" ? ["0%", "-100%"] : ["-100%", "0%"],
+            transition: { x: { repeat: Infinity, repeatType: "loop", duration: 30, ease: "linear" } },
+        },
+    };
+    return (
+        <div className="w-full overflow-hidden">
+            <motion.div className="flex" variants={marqueeVariants} animate="animate">{children}</motion.div>
         </div>
-      </section>
-      
-    </>
-  );
+    );
+};
+
+export function Integrations() {
+    const containerVariants = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.1, delayChildren: 0.2 } } };
+    const itemVariants = { hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0, transition: { duration: 0.5 } } };
+    const iconVariants = {
+        hidden: { opacity: 0, scale: 0.5 },
+        visible: (delay) => ({ opacity: 1, scale: 1, transition: { type: "spring", stiffness: 260, damping: 20, delay } }),
+    };
+    const floatingAnimation = { y: ["-6px", "6px"], transition: { repeat: Infinity, repeatType: "reverse", duration: 3, ease: "easeInOut" } };
+
+    return (
+        <section
+            id="integrations"
+            className="relative w-full overflow-hidden py-24 sm:py-32 bg-[#111111] text-[#A7A7A7]"
+        >
+            {/* Background decorative gradient */}
+            <div 
+                aria-hidden="true" 
+                className="absolute top-0 left-1/2 -translate-x-1/2 w-[150%] h-[150%] sm:w-[80rem] sm:h-[80rem] -z-10 bg-[radial-gradient(circle_at_center,_#1A202C_0,_#111111_50%)]"
+            />
+            
+            <motion.div
+                className="container max-w-5xl mx-auto px-4 text-center"
+                initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={containerVariants}
+            >
+                <motion.div
+                    className="inline-flex items-center gap-2 px-4 py-1.5 mb-6 text-sm font-medium rounded-full border border-[#333333] bg-white/5"
+                    variants={itemVariants}
+                >
+                    <Brain className="inline h-4 w-4 text-[#A7B3AC]" />
+                    Powered by AI, Connected to Your World
+                </motion.div>
+                <motion.h2
+                    className="text-4xl sm:text-6xl font-bold tracking-tighter mb-6 text-[#F3FFD4]"
+                    variants={itemVariants}
+                >
+                    Smart Integrations.<br />Infinite Possibilities.
+                </motion.h2>
+                <motion.p
+                    className="max-w-2xl mx-auto text-lg sm:text-xl leading-relaxed mb-16"
+                    variants={itemVariants}
+                >
+                    Leverage AI to seamlessly connect your essential tools. Automate workflows and keep your data intelligent and synchronized across every platform you use.
+                </motion.p>
+            </motion.div>
+
+            {/* Scrolling Marquee Section */}
+            <div className="relative py-12 space-y-6">
+                <div className="absolute inset-y-0 left-0 w-24 z-10 bg-gradient-to-r from-[#111111] to-transparent" />
+                <div className="absolute inset-y-0 right-0 w-24 z-10 bg-gradient-to-l from-[#111111] to-transparent" />
+                <Marquee direction="left">
+                    {[...integrationsMarquee, ...integrationsMarquee].map((integration, i) => (
+                        <div key={`marquee-1-${i}`} className="flex-shrink-0 flex items-center justify-center w-48 h-24 mx-4 rounded-xl border border-[#333333] bg-white/5 p-4">
+                            <Image src={integration.logo} alt={integration.name} width={100} height={40} className="h-10 w-auto object-contain brightness-0 invert" />
+                        </div>
+                    ))}
+                </Marquee>
+                <Marquee direction="right">
+                    {[...integrationsMarquee, ...integrationsMarquee].reverse().map((integration, i) => (
+                        <div key={`marquee-2-${i}`} className="flex-shrink-0 flex items-center justify-center w-48 h-24 mx-4 rounded-xl border border-[#333333] bg-white/5 p-4">
+                            <Image src={integration.logo} alt={integration.name} width={100} height={40} className="h-10 w-auto object-contain brightness-0 invert" />
+                        </div>
+                    ))}
+                </Marquee>
+            </div>
+
+            {/* API CTA */}
+            <motion.div
+                className="container max-w-4xl mx-auto px-4 mt-24"
+                initial={{ opacity: 0, y: 50 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.5 }} transition={{ duration: 0.6 }}
+            >
+                <div className="relative flex flex-col md:flex-row items-center justify-between gap-8 p-8 md:p-12 rounded-2xl border border-[#333333] bg-white/5 backdrop-blur-sm">
+                    <div className="text-center md:text-left">
+                        <Atom className="h-8 w-8 mx-auto md:mx-0 mb-4 text-[#A7B3AC]" />
+                        <h3 className="text-2xl font-bold mb-2 text-[#F3FFD4]">Power Your AI with Our API</h3>
+                        <p className="text-[#A7A7A7]">Our flexible API lets you customize and extend AI capabilities.</p>
+                    </div>
+                    <a href="/developers" className="inline-flex items-center justify-center px-6 py-3 font-semibold rounded-lg transition-all group bg-[#A7B3AC] text-[#111111] hover:bg-opacity-90">
+                        Explore Developer Docs
+                        <Zap className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                    </a>
+                </div>
+            </motion.div>
+
+            {/* Partner Integrations Grid */}
+            <section className="py-24 sm:py-32">
+                <div className="container max-w-6xl mx-auto px-4 text-center">
+                    <h2 className="text-4xl sm:text-5xl font-bold mb-4 tracking-tighter text-[#F3FFD4]">Partnering With Leading<br />Software Firms Worldwide</h2>
+                    <p className="text-lg sm:text-xl mb-16 text-[#A7A7A7]">Learn about all available integrations.</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                        {partnerIntegrationsGrid.map((integration, index) => (
+                            <motion.a
+                                key={integration.name} href={integration.link}
+                                className="relative flex flex-col justify-start text-left p-6 rounded-2xl transition-all duration-300 group bg-white/5 border border-[#333333] hover:border-[#A7B3AC]/50 hover:bg-white/10"
+                                initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: 0.5, delay: index * 0.1 }} whileHover={{ y: -8, transition: { duration: 0.2 } }}>
+                                {/* eslint-disable-next-line tailwindcss/no-custom-classname */}
+                                <div className="absolute -inset-px rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                                    style={{ boxShadow: '0 0 2rem -0.5rem rgba(167, 179, 172, 0.5)', border: '1px solid rgba(167, 179, 172, 0.3)' }} />
+                                <div className="absolute top-4 right-4 text-[#A7A7A7] group-hover:text-[#A7B3AC] transition-colors"><ArrowRight className="w-5 h-5" /></div>
+                                <div className="mb-4 text-[#A7B3AC]">{integration.icon}</div>
+                                <h3 className="text-xl font-semibold mb-2 text-[#F3FFD4]">{integration.name}</h3>
+                                <p className="text-sm leading-relaxed text-[#A7A7A7]">{integration.description}</p>
+                            </motion.a>
+                        ))}
+                    </div>
+                </div>
+            </section>
+            
+            {/* Visual Showcase Section */}
+            <motion.div 
+                className="container max-w-5xl mx-auto px-4 mt-16 sm:mt-0"
+                initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.3 }} transition={{ staggerChildren: 0.2 }}
+            >
+                <motion.div variants={itemVariants} className="text-center">
+                    <div className="inline-block px-4 py-1.5 mb-4 text-sm rounded-full border border-[#333333] bg-white/5 text-[#A7A7A7]">Integrations</div>
+                    <h2 className="text-4xl sm:text-5xl font-bold tracking-tighter mb-4 text-[#F3FFD4]">Works With Tools You Already Use</h2>
+                    <p className="max-w-xl mx-auto text-lg text-[#A7A7A7]">Nexum connects with your favorite apps, so you don&apos;t have to start from scratch or change your flow.</p>
+                </motion.div>
+        
+                <motion.div 
+                    className="relative mt-16 sm:mt-20 p-8 rounded-3xl bg-white/5 border border-[#333333] backdrop-blur-lg"
+                    variants={itemVariants}
+                >
+                    <div className="relative aspect-[16/9] w-full">
+                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3/5 h-3/5 bg-[#A7B3AC]/10 rounded-full blur-3xl -z-10" />
+                        <svg aria-hidden="true" className="absolute inset-0 w-full h-full text-[#333333]/80" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 762 433">
+                            {/* --- FIX START --- */}
+                            {/* The original 'd' attribute contained corrupted data for the last few paths. */}
+                            {/* It has been replaced with a corrected string to render all connecting lines properly. */}
+                            <path stroke="currentColor" strokeDasharray="4 4" strokeLinecap="round" d="M381 216.5C282.97 216.5 204 153.323 204 77.5M381 216.5c98.03 0 177-63.177 177-139M381 216.5c-44.183 0-80 77.165-80 172.5M381 216.5c44.183 0 80 77.165 80 172.5M381 216.5C461 44 539.97 129.823 539.97 205.677" />
+                            {/* --- FIX END --- */}
+                        </svg>
+                        
+                        <motion.div 
+                            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center text-center w-48 h-32 sm:w-60 sm:h-40 p-4 rounded-2xl bg-black/20 border border-[#333333] backdrop-blur-md z-10"
+                            custom={0} variants={iconVariants} animate={floatingAnimation}
+                        >
+                            <p className="text-2xl sm:text-3xl font-bold text-[#A7B3AC]">+18</p>
+                            <p className="font-semibold text-[#F3FFD4] mt-1">Smooth-running integrations</p>
+                            <p className="text-xs text-[#A7A7A7] mt-2">Your favorite tools, finally working together</p>
+                        </motion.div>
+        
+                        {visualIntegrations.map((item) => (
+                            <motion.div
+                                key={item.name}
+                                className={`absolute w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center rounded-2xl bg-white/10 border border-white/20 backdrop-blur-lg z-10 ${item.position}`}
+                                custom={item.animationDelay} variants={iconVariants} animate={floatingAnimation}
+                            >
+                                {item.icon}
+                            </motion.div>
+                        ))}
+                    </div>
+                    <div className="mt-6 text-center">
+                        <a href="#" className="inline-block px-4 py-1.5 text-sm rounded-full border border-[#333333] bg-white/5 text-[#A7A7A7] hover:border-[#A7B3AC]/50">
+                            Integrations
+                        </a>
+                    </div>
+                </motion.div>
+            </motion.div>
+        </section>
+    );
 }
