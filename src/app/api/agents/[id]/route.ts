@@ -1,130 +1,103 @@
-import { NextRequest, NextResponse } from 'next/server';
-import connectDB from '@/lib/db';
-import Agent from '@/models/agentModel';
-import { getUserFromRequest } from '@/lib/jwt';
+import { NextRequest, NextResponse } from "next/server";
+import { getUserFromRequest } from "@/lib/jwt"; // Assuming this is your JWT helper
+import Agent from "@/models/agentModel"; // Your Mongoose model
+import connectDB from "@/lib/db";
 
-const ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY!;
-
-// --- GET: Fetch a single agent's details ---
+/**
+ * GET a single agent by its ID
+ * This function is called by the EditAgentPage to fetch the agent's initial data.
+ */
 export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
     try {
-        const userData = await getUserFromRequest(request);
-        if (!userData || typeof userData === 'string') {
-            return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+        const user = await getUserFromRequest(request);
+        if (!user || !user.userId) {
+            return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
         }
 
         await connectDB();
-        // The 'id' from the URL corresponds to the MongoDB '_id'
-        const agent = await Agent.findOne({ _id: params.id, userId: userData.userId });
+        
+        // FIX: Use params.id to match the folder name '[id]' in your route.
+        const agent = await Agent.findOne({ agentId: params.id, userId: user.userId });
 
         if (!agent) {
-            return NextResponse.json({ message: 'Agent not found' }, { status: 404 });
+            return NextResponse.json({ message: "Agent not found" }, { status: 404 });
         }
 
-        // Return data in camelCase format, as expected by your frontend form
-        return NextResponse.json({
-            name: agent.name,
-            description: agent.description,
-            voiceId: agent.voiceId,
-            firstMessage: agent.firstMessage,
-            systemPrompt: agent.systemPrompt,
-            llmModel: agent.llmModel,
-            temperature: agent.temperature,
-            language: agent.language,
-            maxDurationSeconds: agent.maxDurationSeconds,
-            tools: agent.tools,
-            disabled: agent.disabled,
-            knowledgeDocuments: agent.knowledgeDocuments,
-        });
+        return NextResponse.json({ agent });
 
-    } catch (error: any) {
+    } catch (error) {
         console.error("Error fetching agent:", error);
-        return NextResponse.json({ message: "Failed to fetch agent", error: error.message }, { status: 500 });
+        return NextResponse.json({ message: "Internal server error" }, { status: 500 });
     }
 }
 
-// --- PATCH: Update an agent's details ---
-export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
+/**
+ * UPDATE an agent by its ID
+ * This function is called when the user saves changes on the EditAgentPage.
+ */
+export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
     try {
-        const userData = await getUserFromRequest(request);
-        if (!userData || typeof userData === 'string') {
-            return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+        const user = await getUserFromRequest(request);
+        if (!user || !user.userId) {
+            return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
         }
 
         const body = await request.json();
-
+        
         await connectDB();
-        const agent = await Agent.findOne({ _id: params.id, userId: userData.userId });
-        if (!agent) {
-            return NextResponse.json({ message: 'Agent not found' }, { status: 404 });
+        
+        // FIX: Use params.id to find the correct agent to update.
+        const updatedAgent = await Agent.findOneAndUpdate(
+            { agentId: params.id, userId: user.userId },
+            { $set: body }, // Update agent with the new data from the form
+            { new: true }   // Return the updated document
+        );
+
+        if (!updatedAgent) {
+            return NextResponse.json({ message: "Agent not found or update failed" }, { status: 404 });
         }
 
-        // Construct the payload for the ElevenLabs API (which expects snake_case)
-        const elevenLabsPayload: any = {
-            name: body.name,
-            conversation_config: {
-                agent: {
-                    first_message: body.firstMessage,
-                    prompt: {
-                        prompt: body.systemPrompt,
-                        llm: body.llmModel,
-                        temperature: body.temperature,
-                    }
-                },
-                tts: { voice_id: body.voiceId },
-                conversation: { max_duration_seconds: body.maxDurationSeconds }
-            }
-        };
+        // TODO: Add a call to the ElevenLabs API here to update the external agent as well.
+        // Example: await updateElevenLabsAgent(params.id, body);
 
-        // Update the agent on the ElevenLabs platform
-        const response = await fetch(`https://api.elevenlabs.io/v1/convai/agents/${agent.agentId}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json", "xi-api-key": ELEVENLABS_API_KEY },
-            body: JSON.stringify(elevenLabsPayload),
-        });
+        return NextResponse.json({ message: "Agent updated successfully", agent: updatedAgent });
 
-        if (!response.ok) {
-            throw new Error(`Failed to update agent with ElevenLabs: ${await response.text()}`);
-        }
-
-        // If the API update is successful, update our own database
-        agent.set(body); // Mongoose's .set() will update all matching fields from the body
-        await agent.save();
-
-        return NextResponse.json({ message: 'Agent updated successfully' });
-
-    } catch (error: any) {
+    } catch (error) {
         console.error("Error updating agent:", error);
-        return NextResponse.json({ message: 'Failed to update agent', error: error.message }, { status: 500 });
+        return NextResponse.json({ message: "Internal server error" }, { status: 500 });
     }
 }
 
-// --- DELETE: Remove an agent ---
+/**
+ * DELETE an agent by its ID
+ * This function is called from your main AgentsPage when a user confirms deletion.
+ */
 export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
     try {
-        const userData = await getUserFromRequest(request);
-        if (!userData || typeof userData === 'string') {
-            return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+        const user = await getUserFromRequest(request);
+        if (!user || !user.userId) {
+            return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
         }
 
         await connectDB();
-        const agent = await Agent.findOne({ _id: params.id, userId: userData.userId });
-        if (!agent) {
-            return NextResponse.json({ message: 'Agent not found' }, { status: 404 });
-        }
 
-        // Delete the agent from the ElevenLabs platform first
-        await fetch(`https://api.elevenlabs.io/v1/convai/agents/${agent.agentId}`, {
-            method: "DELETE",
-            headers: { "xi-api-key": ELEVENLABS_API_KEY },
+        // FIX: Use params.id to find the correct agent to delete.
+        const deletedAgent = await Agent.findOneAndDelete({
+            agentId: params.id,
+            userId: user.userId
         });
 
-        // Then, delete the agent from our database
-        await Agent.deleteOne({ _id: params.id });
+        if (!deletedAgent) {
+            return NextResponse.json({ message: "Agent not found" }, { status: 404 });
+        }
 
-        return NextResponse.json({ message: 'Agent deleted successfully' });
-    } catch (error: any) {
+        // TODO: Add a call to the ElevenLabs API to delete the external agent.
+        // Example: await deleteElevenLabsAgent(params.id);
+
+        return NextResponse.json({ message: "Agent deleted successfully" });
+
+    } catch (error) {
         console.error("Error deleting agent:", error);
-        return NextResponse.json({ message: 'Failed to delete agent', error: error.message }, { status: 500 });
+        return NextResponse.json({ message: "Internal server error" }, { status: 500 });
     }
 }

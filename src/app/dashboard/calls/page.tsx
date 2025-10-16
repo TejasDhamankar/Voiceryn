@@ -37,196 +37,209 @@ import { Progress } from "@/components/ui/progress";
 const fetcher = (url: string) => fetch(url).then(r => r.json());
 
 const dialerSchema = z.object({
-    agentId: z.string().min(1, "Please select an agent"),
-    phoneNumber: z.string()
-        .min(8, "Enter a valid phone number")
-        .regex(/^[+\d\s()-]+$/, "Enter a valid phone number"),
-    contactName: z.string().min(1, "Contact name is required"),
-    customMessage: z.string().optional(),
+  agentId: z.string().min(1, "Please select an agent"),
+  phoneNumber: z.string()
+    .min(8, "Enter a valid phone number")
+    .regex(/^[+\d\s()-]+$/, "Enter a valid phone number"),
+  contactName: z.string().min(1, "Contact name is required"),
+  customMessage: z.string().optional(),
 });
 
 export default function CallsPage() {
-    const { user } = useAuth();
-    const [callTab, setCallTab] = useState("dialer");
-    const [uploading, setUploading] = useState(false);
-    const [selectedCall, setSelectedCall] = useState<any>(null);
-    const [makingCall, setMakingCall] = useState(false);
-    const [dialerValue, setDialerValue] = useState("");
-    const fileInputRef = useRef<HTMLInputElement>(null);
-    const router = useRouter();
-    const [showImportDialog, setShowImportDialog] = useState(false);
-    const [importSummary, setImportSummary] = useState<{
-        created: number;
-        agentName: string;
-        uploadedContacts: any[];
-    } | null>(null);
+  const { user } = useAuth();
+  const [callTab, setCallTab] = useState("dialer");
+  const [uploading, setUploading] = useState(false);
+  const [selectedCall, setSelectedCall] = useState<any>(null);
+  const [makingCall, setMakingCall] = useState(false);
+  const [dialerValue, setDialerValue] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const router = useRouter();
+  const [showImportDialog, setShowImportDialog] = useState(false);
+  const [importSummary, setImportSummary] = useState<{
+    created: number;
+    agentName: string;
+    uploadedContacts: any[];
+  } | null>(null);
 
-    const { data: agentsData } = useSWR<{ agents: any[] }>("/api/getAgents", fetcher);
-    const agents = agentsData?.agents?.filter(a => !a.disabled) || [];
+  const { data: agentsData } = useSWR<{ agents: any[] }>("/api/getAgents", fetcher);
+  const agents = agentsData?.agents?.filter(a => !a.disabled) || [];
 
-    const { data: callsData, mutate: refreshCalls } = useSWR<{ calls: any[] }>("/api/calls?limit=10", fetcher);
-    const calls = callsData?.calls || [];
+  const { data: callsData, mutate: refreshCalls } = useSWR<{ calls: any[] }>("/api/calls?limit=10", fetcher);
+  const calls = callsData?.calls || [];
 
-    const form = useForm<z.infer<typeof dialerSchema>>({
-        resolver: zodResolver(dialerSchema),
-        defaultValues: {
-            contactName: "",
-            phoneNumber: "",
-            customMessage: "",
-        }
-    });
+  const form = useForm<z.infer<typeof dialerSchema>>({
+    resolver: zodResolver(dialerSchema),
+    defaultValues: {
+      contactName: "",
+      phoneNumber: "",
+      customMessage: "",
+    }
+  });
 
-    const handleCSVUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
+  const handleCSVUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-        const agentId = form.getValues("agentId");
-        if (!agentId) {
-            alert("Please select an agent first");
-            return;
-        }
+    const agentId = form.getValues("agentId");
+    if (!agentId) {
+      alert("Please select an agent first");
+      return;
+    }
 
-        try {
-            setUploading(true);
-            const formData = new FormData();
-            formData.append("file", file);
-            formData.append("agentId", agentId);
+    try {
+      setUploading(true);
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("agentId", agentId);
 
-            const response = await fetch("/api/calls", {
-                method: "PUT",
-                body: formData,
-            });
+      const response = await fetch("/api/calls", {
+        method: "PUT",
+        body: formData,
+      });
 
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.message || "Failed to upload CSV");
-            }
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to upload CSV");
+      }
 
-            const data = await response.json();
-            if (data.uploadedContacts && data.uploadedContacts.length > 0) {
-                const agent = agents.find(agent => agent.agentId === agentId);
-                setImportSummary({
-                    created: data.results.created,
-                    agentName: agent?.name || "Selected agent",
-                    uploadedContacts: data.uploadedContacts
-                });
-                setShowImportDialog(true);
-            } else {
-                alert("No new contacts were found in the uploaded file.");
-            }
-        } catch (error) {
-            console.error("Error uploading CSV:", error);
-            alert(`Error: ${error instanceof Error ? error.message : 'Unknown error'}`);
-        } finally {
-            setUploading(false);
-            if (fileInputRef.current) fileInputRef.current.value = "";
-        }
-    };
+      const data = await response.json();
+      if (data.uploadedContacts && data.uploadedContacts.length > 0) {
+        const agent = agents.find(agent => agent.agentId === agentId);
+        setImportSummary({
+          created: data.results.created,
+          agentName: agent?.name || "Selected agent",
+          uploadedContacts: data.uploadedContacts
+        });
+        setShowImportDialog(true);
+      } else {
+        alert("No new contacts were found in the uploaded file.");
+      }
+    } catch (error) {
+      console.error("Error uploading CSV:", error);
+      alert(`Error: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
 
-    const startCallingProcess = async () => {
-        if (!importSummary || !importSummary.uploadedContacts.length) return;
+  const startCallingProcess = async () => {
+    if (!importSummary || !importSummary.uploadedContacts.length) return;
 
-        try {
-            const response = await fetch("/api/calls/batch", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    agentId: form.getValues("agentId"),
-                    contacts: importSummary.uploadedContacts
-                }),
-            });
+    try {
+      const response = await fetch("/api/calls/batch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          agentId: form.getValues("agentId"),
+          contacts: importSummary.uploadedContacts
+        }),
+      });
 
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.message || "Failed to start calls");
-            }
-            const result = await response.json();
-            alert(`Successfully initiated ${result.initiated || 0} calls.`);
-            refreshCalls();
-        } catch (error) {
-            console.error("Error starting calls:", error);
-            alert(`Error: ${error instanceof Error ? error.message : 'Unknown error'}`);
-        } finally {
-            setShowImportDialog(false);
-            setImportSummary(null);
-        }
-    };
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to start calls");
+      }
+      const result = await response.json();
+      alert(`Successfully initiated ${result.initiated || 0} calls.`);
+      refreshCalls();
+    } catch (error) {
+      console.error("Error starting calls:", error);
+      alert(`Error: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    } finally {
+      setShowImportDialog(false);
+      setImportSummary(null);
+    }
+  };
 
-    const onMakeCall = async (formData: z.infer<typeof dialerSchema>) => {
-        try {
-            setMakingCall(true);
-            const cleanedPhoneNumber = formData.phoneNumber.replace(/\D/g, '');
+  const onMakeCall = async (formData: z.infer<typeof dialerSchema>) => {
+    try {
+      setMakingCall(true);
+      const cleanedPhoneNumber = formData.phoneNumber.replace(/\D/g, '');
 
-            const response = await fetch("/api/calls", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ ...formData, phoneNumber: cleanedPhoneNumber }),
-            });
+      const response = await fetch("/api/calls", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...formData, phoneNumber: cleanedPhoneNumber }),
+      });
 
-            if (!response.ok) {
-                const error = await response.json();
-                throw new Error(error.message || "Failed to initiate call");
-            }
-            
-            await response.json();
-            await refreshCalls();
-            form.reset({ agentId: formData.agentId, phoneNumber: "", contactName: "", customMessage: "" });
-            setDialerValue("");
-        } catch (error) {
-            console.error("Error making call:", error);
-            alert("Error initiating call. Please check the console.");
-        } finally {
-            setMakingCall(false);
-        }
-    };
+      // Insert JUST AFTER successful call initiation fetch:
+      const AddContactresult = await fetch('/api/contacts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.contactName,
+          phoneNumber: formData.phoneNumber.replace(/\D/g, ''),
+        }),
+      });
+      if (!AddContactresult) {
+        console.error("Failed to add contact");
+      }
 
-    // (Helper functions like handleDialerButtonClick, formatPhoneNumber, getStatusBadge remain the same)
-    const handleDialerButtonClick = (value: string) => {
-        const newValue = value === 'backspace' ? dialerValue.slice(0, -1) : dialerValue + value;
-        setDialerValue(newValue);
-        form.setValue("phoneNumber", newValue);
-    };
-    const formatPhoneNumber = (number: string) => {
-        if (!number) return '';
-        const cleaned = ('' + number).replace(/\D/g, '');
-        const match = cleaned.match(/^(\d{1,3})?(\d{3})?(\d{3})?(\d{4})?$/);
-        if (!match) return number;
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to initiate call");
+      }
 
-        const parts = match.slice(1).filter(Boolean);
-        if (parts.length <= 1) return cleaned;
-        if (parts.length === 2) return `(${parts[0]}) ${parts[1]}`;
-        if (parts.length === 3) return `(${parts[0]}) ${parts[1]}-${parts[2]}`;
-        if (parts.length === 4) return `+${parts[0]} (${parts[1]}) ${parts[2]}-${parts[3]}`;
-        return number;
-    };
- 
-    const getStatusBadge = (status: string) => {
-        switch (status) {
-            case 'ended':
-            case 'completed': // Keep for backward compatibility if needed
-                return <Badge  className="bg-green-500/20 text-green-600 border-green-500/20">Completed</Badge>;
-            case 'in_progress':
-            case 'in-progress': // Keep for backward compatibility if needed
-                return <Badge  className="bg-yellow-500/20 text-yellow-600 border-yellow-500/20">In Progress</Badge>;
-            case 'ending':
-                return <Badge  className="bg-yellow-500/20 text-yellow-600 border-yellow-500/20">Ending</Badge>;
-            case 'failed':
-                return <Badge variant="destructive" className="bg-red-500/20 text-red-600 border-red-500/20">Failed</Badge>;
-            case 'pending':
-            case 'queued':
-                return <Badge variant="secondary" className="bg-blue-500/20 text-blue-600 border-blue-500/20">Queued</Badge>;
-            default:
-                return <Badge variant="outline">Unknown</Badge>;
-        }
-    };
- const fadeInUpVariant = {
-        hidden: { opacity: 0, y: 20 },
-        visible: { opacity: 1, y: 0, transition: { duration: 0.4 } }
-    };
-    
-    // The rest of your JSX from the prompt goes here...
-    return (
-        <div className="min-h-screen text-foreground flex bg-[#111111]">
+      await response.json();
+      await refreshCalls();
+      form.reset({ agentId: formData.agentId, phoneNumber: "", contactName: "", customMessage: "" });
+      setDialerValue("");
+    } catch (error) {
+      console.error("Error making call:", error);
+      alert("Error initiating call. Please check the console.");
+    } finally {
+      setMakingCall(false);
+    }
+  };
+
+  // (Helper functions like handleDialerButtonClick, formatPhoneNumber, getStatusBadge remain the same)
+  const handleDialerButtonClick = (value: string) => {
+    const newValue = value === 'backspace' ? dialerValue.slice(0, -1) : dialerValue + value;
+    setDialerValue(newValue);
+    form.setValue("phoneNumber", newValue);
+  };
+  const formatPhoneNumber = (number: string) => {
+    if (!number) return '';
+    const cleaned = ('' + number).replace(/\D/g, '');
+    const match = cleaned.match(/^(\d{1,3})?(\d{3})?(\d{3})?(\d{4})?$/);
+    if (!match) return number;
+
+    const parts = match.slice(1).filter(Boolean);
+    if (parts.length <= 1) return cleaned;
+    if (parts.length === 2) return `(${parts[0]}) ${parts[1]}`;
+    if (parts.length === 3) return `(${parts[0]}) ${parts[1]}-${parts[2]}`;
+    if (parts.length === 4) return `+${parts[0]} (${parts[1]}) ${parts[2]}-${parts[3]}`;
+    return number;
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'ended':
+      case 'completed': // Keep for backward compatibility if needed
+        return <Badge className="bg-green-500/20 text-green-600 border-green-500/20">Completed</Badge>;
+      case 'in_progress':
+      case 'in-progress': // Keep for backward compatibility if needed
+        return <Badge className="bg-yellow-500/20 text-yellow-600 border-yellow-500/20">In Progress</Badge>;
+      case 'ending':
+        return <Badge className="bg-yellow-500/20 text-yellow-600 border-yellow-500/20">Ending</Badge>;
+      case 'failed':
+        return <Badge variant="destructive" className="bg-red-500/20 text-red-600 border-red-500/20">Failed</Badge>;
+      case 'pending':
+      case 'queued':
+        return <Badge variant="secondary" className="bg-blue-500/20 text-blue-600 border-blue-500/20">Queued</Badge>;
+      default:
+        return <Badge variant="outline">Unknown</Badge>;
+    }
+  };
+  const fadeInUpVariant = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.4 } }
+  };
+
+  // The rest of your JSX from the prompt goes here...
+  return (
+    <div className="min-h-screen text-foreground flex bg-[#111111]">
       <main className="flex-1 overflow-y-auto h-fit max-h-screen">
         <DashboardHeader />
 
@@ -259,11 +272,21 @@ export default function CallsPage() {
                       <Upload className="h-4 w-4 mr-2" /> Bulk Import
                     </TabsTrigger>
                   </TabsList>
-                  <Link href='/dashboard/calls/new'>
-                    <Button className="gap-2 bg-[#A7B3AC] text-[#111111] hover:bg-[#A7B3AC]/90 font-bold">
-                      <Plus className="h-4 w-4" /> New Call
-                    </Button>
-                  </Link>
+
+                  <div className="flex gap-3">
+                    <Link href="/dashboard/calls/contacts">
+                      <Button type="button" variant="outline" className="border-[#333333] text-[#A7A7A7] hover:bg-[#333333] hover:text-[#F3FFD4]">
+                        <Plus className="h-4 w-4 mr-2" /> Add Contact
+                      </Button>
+                    </Link>
+                    <Link href="/dashboard/calls/contact">
+                      <Button type="button" variant="secondary" className="border-[#333333] text-[#A7A7A7] hover:bg-[#333333] hover:text-[#F3FFD4]">
+                        <LayoutGrid className="h-4 w-4 mr-2" /> View Contacts
+                      </Button>
+                    </Link>
+                  </div>
+
+
                 </div>
                 <TabsContent value="dialer">
                   <Card>
@@ -278,7 +301,7 @@ export default function CallsPage() {
                             Select an agent and enter contact details to initiate a voice call
                           </CardDescription>
                         </div>
-                       
+
                       </div>
                     </CardHeader>
                     <CardContent className="text-[#F3FFD4]">
@@ -374,7 +397,7 @@ export default function CallsPage() {
                                 <Button
                                   key={num}
                                   type="button"
-                                  variant="outline" 
+                                  variant="outline"
                                   className="h-14 text-xl font-medium bg-[#222222] border-[#333333] hover:bg-[#333333] hover:text-[#F3FFD4]"
                                   onClick={() => handleDialerButtonClick(num.toString())}
                                 >
@@ -388,8 +411,8 @@ export default function CallsPage() {
                                 <Tooltip>
                                   <TooltipTrigger asChild>
                                     <Button
-                                      type="button" 
-                                      variant="outline" 
+                                      type="button"
+                                      variant="outline"
                                       className="rounded-full w-12 h-12 p-0"
                                       onClick={() => handleDialerButtonClick('+')}
                                     >
@@ -414,8 +437,8 @@ export default function CallsPage() {
                                 <Tooltip>
                                   <TooltipTrigger asChild>
                                     <Button
-                                      type="button" 
-                                      variant="outline" 
+                                      type="button"
+                                      variant="outline"
                                       className="rounded-full w-12 h-12 p-0"
                                       onClick={() => handleDialerButtonClick('backspace')}
                                     >
@@ -607,11 +630,11 @@ export default function CallsPage() {
 
                             <div className="flex flex-col sm:flex-row justify-center gap-3">
                               <Button
-                                type="button" 
+                                type="button"
                                 className="bg-[#A7B3AC] text-[#111111] hover:bg-[#A7B3AC]/90 font-bold flex-1 sm:flex-initial"
                                 onClick={() => fileInputRef.current?.click()}
                                 disabled={uploading}
-                               
+
                               >
                                 {uploading ? (
                                   <>
@@ -628,7 +651,7 @@ export default function CallsPage() {
 
                               <Button
                                 type="button"
-                                variant="outline" 
+                                variant="outline"
                                 asChild
                                 className="flex-1 sm:flex-initial"
                               >
@@ -926,7 +949,7 @@ export default function CallsPage() {
                 setImportSummary(null);
               }
             }}
-          > 
+          >
             <DialogContent className="h-fit max-h-screen overflow-y-auto scrollbar-hidden">
               <DialogHeader>
                 <DialogTitle>Contacts Imported Successfully</DialogTitle>
@@ -943,7 +966,7 @@ export default function CallsPage() {
                       Successfully imported {importSummary.created} contacts
                     </p>
                   </div>
- 
+
                   <div className="p-4 bg-muted rounded-lg mb-4">
                     <p className="text-sm mb-2">
                       These contacts will use the agent:
@@ -1134,6 +1157,6 @@ export default function CallsPage() {
           </motion.div>
         </div>
       </main>
-        </div>
-    );
+    </div>
+  );
 }

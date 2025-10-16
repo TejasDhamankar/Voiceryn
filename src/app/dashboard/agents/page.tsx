@@ -228,7 +228,7 @@ export default function AgentsPage() {
                                         </CardContent>
 
                                         <CardFooter className="border-t border-[#333333] pt-4 flex justify-between gap-2">
-                                            <Button variant="outline" size="sm" className="gap-2 w-full" onClick={() => router.push(`/dashboard/agents/${agent.agent_id}`)}>
+                                            <Button variant="outline" size="sm" className="gap-2 w-full" onClick={() => router.push(`/dashboard/agents/${agent.agent_id}/edit`)}>
                                                 <Settings className="h-4 w-4" /> Manage
                                             </Button>
                                             <Button size="sm" className="gap-2 w-full" onClick={() => router.push(`/dashboard/calls/new?agent=${agent.agent_id}`)}>
