@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { JwtPayload } from '@/lib/jwt';
 import { useRouter } from 'next/navigation';
 import { jwtDecode } from 'jwt-decode';
 
@@ -16,12 +17,18 @@ type User = {
   extraMinuteRate?: number;
 };
 
+type RegisterUserData = {
+  name: string;
+  email: string;
+  password: string;
+};
+
 type AuthContextType = {
   user: User | null;
   loading: boolean;
   error: string | null;
   login: (email: string, password: string) => Promise<void>;
-  register: (userData: any) => Promise<void>;
+  register: (userData: RegisterUserData) => Promise<void>;
   logout: () => void;
 };
 
@@ -90,17 +97,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     document.cookie = `token=${data.token}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
 
     // Decode user info from token
-    const decoded: any = jwtDecode(data.token);
+    const decoded = jwtDecode<JwtPayload>(data.token);
     setUser({
        id: decoded.userId,
       name: decoded.name,
       email: decoded.email,
       plan: decoded.plan,
-      walletBalance: decoded.walletBalance || 0,
-      minutesUsed: decoded.minutesUsed || 0,
-      totalMinutes: decoded.totalMinutes || 0,
-      agentsAllowed: decoded.agentsAllowed || 0,
-      extraMinuteRate: decoded.extraMinuteRate,
+      walletBalance: (decoded as any).walletBalance || 0,
+      minutesUsed: (decoded as any).minutesUsed || 0,
+      totalMinutes: (decoded as any).totalMinutes || 0,
+      agentsAllowed: (decoded as any).agentsAllowed || 0,
+      extraMinuteRate: (decoded as any).extraMinuteRate,
     });
 
     // Redirect to dashboard
@@ -120,7 +127,7 @@ const logout = () => {
   router.push('/login');
 };
 
-  const register = async (userData: any) => {
+  const register = async (userData: RegisterUserData) => {
     try {
       setLoading(true);
       setError(null);

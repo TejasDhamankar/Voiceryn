@@ -133,7 +133,7 @@ export function Header() {
               padding: "10px 24px",
             }}
           >
-            <Link href="/signin">Sign In</Link>
+            <Link href="/login">Sign In</Link>
           </Button>
         </div>
 

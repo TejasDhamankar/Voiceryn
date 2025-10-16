@@ -228,3 +228,20 @@
     @apply bg-background text-foreground;
   }
 }
+
+
+.tabs-trigger[data-state="active"] {
+  background-color: #333333;
+  color: #F3FFD4;
+}
+.slider-track {
+  background-color: #333333;
+}
+.slider-range {
+  background-color: #A7B3AC;
+}
+.slider-thumb {
+  background-color: #F3FFD4;
+  border-color: #A7B3AC;
+}
+

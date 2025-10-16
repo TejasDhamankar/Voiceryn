@@ -1,4 +1,4 @@
-import jwt from 'jsonwebtoken';
+import jwt from "jsonwebtoken";
 import { NextRequest } from 'next/server';
 
 const JWT_SECRET = process.env.JWT_SECRET as string;
@@ -8,8 +8,8 @@ if (!JWT_SECRET) {
 }
 
 // Create a token
-export function createToken(payload: any, expiresIn = '7d') {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn });
+export function createToken(payload: any, duration = '7d') {
+  return jwt.sign(payload, JWT_SECRET, { expiresIn: duration });
 }
 
 // Verify a token
